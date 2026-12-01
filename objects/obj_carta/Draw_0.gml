@@ -57,7 +57,30 @@ if (destaque != -1) {
 
 // ---------- carta de item: é um desenho só ----------
 if (e_item) {
-    desenhar(spr_item, 0, item_ox, item_ox, 64, 88, 0, 0, _ex, _ey, c_white, alpha);
+    if (tipo == "terreno" && array_length(regiao) > 0) {
+        // peça de terreno: o desenho todo apagado e só a parte desta peça em cores
+        desenhar(spr_item, 0, item_ox, item_ox, 64, 88, 0, 0, _ex, _ey, make_color_rgb(55, 55, 70), alpha);
+        for (var _i = 0; _i < array_length(regiao); _i++) {
+            var _r = regiao[_i];
+            desenhar(spr_item, 0, item_ox + _r[0], item_ox + _r[1], _r[2], _r[3], _r[0], _r[1], _ex, _ey, c_white, alpha);
+        }
+        // nome da peça embaixo, no mesmo giro da carta (ponto 32, 80 da carta)
+        var _ny = (80 - 88) * dr_ey;
+        var _nx = dr_px + _ny * dr_s;
+        var _nyy = dr_py + _ny * dr_c;
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        draw_set_alpha(alpha);
+        draw_set_color(make_color_rgb(27, 20, 32));
+        draw_text_transformed(_nx + 1, _nyy + 1, nome_peca, _ex * 0.5, _ey * 0.5, dr_ang);
+        draw_set_color(c_white);
+        draw_text_transformed(_nx, _nyy, nome_peca, _ex * 0.5, _ey * 0.5, dr_ang);
+        draw_set_alpha(1);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+    } else {
+        desenhar(spr_item, 0, item_ox, item_ox, 64, 88, 0, 0, _ex, _ey, c_white, alpha);
+    }
     exit;
 }
 
@@ -122,7 +145,7 @@ if (_amp > 0) {
 }
 
 // ---------- ícone do habitat (pulsa quando está no terreno certo) ----------
-var _no_habitat = (onde == "ativo" && instance_exists(obj_jogo) && habitat == obj_jogo.terreno_atual);
+var _no_habitat = (onde == "ativo" && instance_exists(obj_jogo) && habitat == obj_jogo.terreno[lado]);
 var _hs = _no_habitat ? 1 + abs(sin(t * 0.08)) * 0.3 : 1;
 desenhar(spr_icone_habitat, 0, 0, 0, 8, 8, 56 - 4 * _hs, 81 - 4 * _hs, _ex * _hs, _ey * _hs, c_white, alpha);
 

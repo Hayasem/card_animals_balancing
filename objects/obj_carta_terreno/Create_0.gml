@@ -6,8 +6,11 @@ event_inherited();   // roda o Create do pai (obj_carta) primeiro
 e_item    = true;
 tipo      = "terreno";
 terreno   = "pantano";
+peca      = "";      // parte do terreno: "plantacao", "celeiro", "chiqueiro" / "brejo", "arvores", "mata"
+nome_peca = "";
+regiao    = [];      // pedaço do desenho que esta peça mostra em cores
 nome      = "Terreno: Pantano";
 genero    = "o";
 spr_item  = spr_terreno_pantano;
 item_ox   = 4;   // o sprite do terreno tem 4px de margem em volta da carta
-descricao = "Coloca/troca o terreno em campo (vale para os dois lados).\nLibera quando voce perder o 1o animal.\nUma vez por partida: ao usar, a outra carta\nde terreno sai do jogo. O terreno novo\nfica enraizado por 3 turnos.";
+descricao = "Peca de terreno. Junte as 3 partes na mao e clique\npara montar o terreno do SEU lado. Fazenda: Plantacao,\nCeleiro e Chiqueiro. Pantano: Brejo, Arvores e Mata\n(buffa so os seus animais desse habitat).\nNao gasta a acao: conta como o item do turno.\nTrocar de terreno devolve as 3 pecas do antigo\npara o meio do seu baralho (da para comprar de novo).";

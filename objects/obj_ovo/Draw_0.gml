@@ -16,4 +16,4 @@ if (quebrando) {
     _k = 1 + (anim_q / 24) * 0.4;
 }
 
-draw_sprite_ext(spr_ovo, _frame, x, y, 2 * _k, 2 * _k, _rot, c_white, _a);
+draw_sprite_ext(spr_ovo, _frame, x, y, global.ESC_APOIO * _k, global.ESC_APOIO * _k, _rot, c_white, _a);

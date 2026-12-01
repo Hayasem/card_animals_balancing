@@ -18,4 +18,4 @@ if (morrendo) {
 }
 
 var _dir = (lado == 0) ? 1 : -1;                           // olha para o lado do inimigo
-draw_sprite_ext(sprite_index, _frame, x + _ox, y + _voo, 2 * _k * _dir, 2 * _k, 0, c_white, _a);
+draw_sprite_ext(sprite_index, _frame, x + _ox, y + _voo, global.ESC_APOIO * _k * _dir, global.ESC_APOIO * _k, 0, c_white, _a);

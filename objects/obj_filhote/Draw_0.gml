@@ -31,4 +31,4 @@ if (alvo != noone && espera_explodir <= 0) {
 }
 
 var _dir = (lado == 0) ? 1 : -1;               // olha para o lado do inimigo
-draw_sprite_ext(spr_filhote, _frame, x + _dx, y + _dy, 2 * _k * _dir, 2 * _k, 0, _cor, _a);
+draw_sprite_ext(spr_filhote, _frame, x + _dx, y + _dy, global.ESC_APOIO * _k * _dir, global.ESC_APOIO * _k, 0, _cor, _a);

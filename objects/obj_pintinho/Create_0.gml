@@ -6,5 +6,5 @@ t = random(100);
 pop = 0;
 fugindo = false;
 
-image_xscale = 2;
-image_yscale = 2;
+image_xscale = global.ESC_APOIO;
+image_yscale = global.ESC_APOIO;

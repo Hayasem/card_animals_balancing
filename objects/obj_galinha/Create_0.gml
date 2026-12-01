@@ -8,7 +8,7 @@ hp_max    = 3;
 hp        = 3;
 dano_base = 1;
 habitat   = "fazenda";
-descricao = "Habitat: Fazenda.\nBicada: 1 de dano (+1 por pintinho).\nBotar ovo: com vida cheia, custa 1 HP.";
+descricao = "Habitat: Fazenda (+1 HP por turno).\nBicada: 1 de dano (+1 por pintinho).\nBotar ovo: com vida cheia, custa 1 HP\n(na Fazenda, de graca).";
 
 cura_habitat = "sempre";
 

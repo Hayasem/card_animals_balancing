@@ -6,18 +6,23 @@ display_set_gui_size(room_width, room_height);
 randomize();
 depth = 50;  // entre o fundo da sala (100) e as cartas (0): o tabuleiro fica atrás das cartas
 
-// ---------------- LAYOUT ----------------
-ESC_ATIVO = 2;       // escala da carta em campo
-centro_x  = 682;     // centro do feltro da mesa (a mesa é desenhada em 2x)
+// ---------------- LAYOUT (tela 1920x1080; a mesa é um desenho 960x540 em 2x) ----------------
+// O feltro é um sprite à parte (160x290), desenhado em 2,5x no centro da mesa.
+FELTRO_ESC = 2.5;
+FELTRO_X   = 760;    // 760..1160
+FELTRO_Y   = 24;     // 24..749
+global.ESC_APOIO = FELTRO_ESC;   // ovos, pintinhos, insetos e filhotes acompanham o feltro
+ESC_ATIVO = FELTRO_ESC;          // escala da carta em campo (cabe certinho na moldura do feltro)
+centro_x  = FELTRO_X + 79 * FELTRO_ESC;   // centro dos espaços do feltro
 
-// mão em leque: as cartas giram em volta do "pé", que fica abaixo da tela
-MAO_ESC    = 1.9;    // escala das cartas na mão (mão baixada)
-MAO_PE_Y   = 836;    // altura do pé das cartas (abaixo da tela = cartas "seguradas")
-MAO_ESPACO = 86;     // distância entre as cartas
+// mão em leque, inteira na tela, embaixo do feltro (as cartas giram em volta do "pé")
+MAO_ESC    = 2.4;    // escala das cartas na mão (mão baixada)
+MAO_PE_Y   = 1040;   // altura do pé das cartas
+MAO_ESPACO = 120;    // distância entre as cartas
 // mão aberta (mouse lá embaixo): câmera desce, cartas maiores e mais espaçadas
-MAO_ESC_ABERTA    = 2.3;
-MAO_PE_Y_ABERTA   = 904;
-MAO_ESPACO_ABERTA = 140;
+MAO_ESC_ABERTA    = 2.8;
+MAO_PE_Y_ABERTA   = 1150;
+MAO_ESPACO_ABERTA = 170;
 CAM_DESCE         = 150;   // quanto a câmera desce para olhar a mão
 mao_hover  = -1;     // índice da carta da mão sob o mouse
 mao_aberta = false;
@@ -32,23 +37,42 @@ view_set_camera(0, cam);
 cam_y = 0;
 
 ativo_x  = centro_x - (64 * ESC_ATIVO) div 2;
-ativo_y  = [300, 92];    // [jogador, inimigo] canto superior da carta ativa
-apoio_y  = [522, 46];    // [jogador, inimigo] centro dos 3 espaços de apoio
-apoio_dx = 84;           // distância entre os espaços de apoio
+ativo_y  = [FELTRO_Y + 148 * FELTRO_ESC, FELTRO_Y + 44 * FELTRO_ESC];   // [jogador, inimigo] canto superior da carta ativa
+apoio_y  = [FELTRO_Y + 259 * FELTRO_ESC, FELTRO_Y + 21 * FELTRO_ESC];   // [jogador, inimigo] centro dos 3 espaços de apoio
+apoio_dx = 42 * FELTRO_ESC;                                             // distância entre os espaços de apoio
+APOIO_R  = 17 * FELTRO_ESC;                                             // meio lado da área clicável de cada espaço
 
-terreno_x = 1040;        // espaço de destaque do terreno, à direita da mesa
-terreno_y = 280;
+// slot de terreno de cada lado: [jogador, inimigo]. Simétricos em volta do centro da mesa:
+// o seu à direita, na altura do seu animal; o do inimigo à esquerda, na altura do animal dele.
+ter_esc = [2.5, 2.5];
+var _tcx = [centro_x + 440, centro_x - 440];                          // centros x (simétricos)
+var _tcy = [ativo_y[0] + 44 * ESC_ATIVO, ativo_y[1] + 44 * ESC_ATIVO]; // centros y: os mesmos dos animais em campo
+ter_x   = [_tcx[0] - 32 * ter_esc[0], _tcx[1] - 32 * ter_esc[1]];
+ter_y   = [_tcy[0] - 44 * ter_esc[0], _tcy[1] - 44 * ter_esc[1]];
 
-// botão de encerrar o turno (embaixo do terreno)
-BOTAO_X = terreno_x + 4;
-BOTAO_Y = terreno_y + 196;
-BOTAO_W = 120;
-BOTAO_H = 40;
+// botão de encerrar o turno: embaixo do seu terreno, centralizado com ele
+BOTAO_W = 220;
+BOTAO_H = 56;
+BOTAO_X = _tcx[0] - BOTAO_W / 2;
+BOTAO_Y = ter_y[0] + 88 * ter_esc[0] + 44;
+TXT_ESC = 1.3;           // escala dos textos da interface (rótulos, botão, dicas)
 botao_hover = false;
 sem_acoes = false;       // nenhuma aba pode ser usada: o botão pisca
 
-velas = [[428, 82], [1248, 62]];   // pé da chama de cada vela (para a luz animada)
-terreno_atual = "nenhum";   // a partida começa sem terreno: ninguém joga em casa
+// diário (papel do registro): fica escondido na borda esquerda; abre sozinho por 5 s no começo
+// da sua vez e pode ser aberto/fechado a qualquer hora pela aba (ou pela tecla Tab)
+PAPEL_ESC = 2.5;
+PAPEL_X = 40;            // posição na tela quando aberto
+PAPEL_Y = 260;
+PAPEL_W = 158 * PAPEL_ESC;
+PAPEL_FECHADO = -(PAPEL_X + PAPEL_W);   // deslocamento fechado: só a aba aparece
+papel_aberto = false;
+papel_off = PAPEL_FECHADO;
+papel_timer = 0;         // > 0: abriu sozinho e fecha quando zerar
+papel_hover = false;     // mouse em cima da aba
+
+velas = [[360, 106], [1560, 106]];   // pé da chama de cada vela (para a luz animada)
+terreno = ["nenhum", "nenhum"];   // terreno de cada lado [jogador, inimigo]: buffa só os animais daquele lado
 
 // ---------------- ESTADO ----------------
 turno    = 0;
@@ -83,17 +107,33 @@ NOMES = {
     bote: "Bote",
     esconder: "Esconder-se",
     mordida: "Mordida",
-    dar_luz: "Dar a luz"
+    dar_luz: "Dar a luz",
+    sugar: "Sugar filhotes"
 };
 impacto_veneno = false;  // o ataque em andamento envenena (Bote da cobra)
 item_usado = false;      // 1 item por turno, antes de agir
 
-// troca de terreno
-perdas = [0, 0];                 // animais perdidos por lado (libera a carta de terreno com 2)
-terreno_usado = [false, false];  // cada lado troca o terreno só 1 vez por partida
-enraizado = 0;                   // turnos em que o terreno atual não pode ser trocado
-terreno_anim = 0;                // animação de virar a carta de terreno
-terreno_anterior = "nenhum";
+// terreno: junta as 3 peças do mesmo terreno na mão e monta do seu lado
+perdas = [0, 0];                 // animais perdidos por lado
+PERDAS_PARA_VENCER = 5;          // derrotou 5 animais do adversário: venceu
+PECAS_TERRENO = 3;               // peças necessárias para montar um terreno
+// as 3 partes de cada terreno (juntando as 3, o desenho do terreno fica completo)
+PECAS = {
+    fazenda: ["plantacao", "celeiro", "chiqueiro"],
+    pantano: ["brejo", "arvores", "mata"]
+};
+NOME_PECA = { plantacao: "Plantacao", celeiro: "Celeiro", chiqueiro: "Chiqueiro", brejo: "Brejo", arvores: "Arvores", mata: "Mata" };
+// pedaço do desenho do terreno que cada peça mostra em cores: [x, y, largura, altura] na carta (64x88)
+REGIAO_PECA = {
+    celeiro:   [[0, 0, 64, 52]],                    // celeiro e silo
+    chiqueiro: [[0, 52, 32, 36]],                   // cercado, galinhas e caminho
+    plantacao: [[32, 52, 32, 36]],                  // canteiros e milho
+    arvores:   [[0, 0, 64, 46]],                    // árvores, lua e copas
+    brejo:     [[10, 46, 44, 42]],                  // água, tronco e vitórias-régias
+    mata:      [[0, 46, 10, 42], [54, 46, 10, 42]]  // taboas dos dois lados
+};
+terreno_anim = [0, 0];           // animação de virar a carta de terreno (por lado)
+terreno_anterior = ["nenhum", "nenhum"];
 
 // enxame do sapo (ataca depois da ação, com um pequeno atraso)
 enxame_timer = 0;
@@ -115,7 +155,6 @@ explosao_fx    = 0;      // anel vermelho na tela
 explosao_x     = 0;
 explosao_y     = 0;
 tremor         = 0;      // câmera treme
-ultimo_filhote = [-10, -10];   // turno em que nasceu o último filhote de cada lado (pausa de 1 turno)
 
 textos = [];   // números flutuantes (+1, -2...)
 
@@ -126,13 +165,34 @@ if (!variable_global_exists("dificuldade")) global.dificuldade = 1;
 modo = global.modo;
 online = (modo != "cpu");
 DIFICULDADE = global.dificuldade;      // 0 fácil, 1 normal, 2 difícil (só contra a CPU)
-// Cada máquina se vê como lado 0 (embaixo). O anfitrião age primeiro em cada rodada,
-// então para o convidado quem começa é o lado 1 (o anfitrião).
-primeiro = (modo == "cliente") ? 1 : 0;
+// Cada máquina se vê como lado 0 (embaixo). Quem ganha o cara ou coroa age primeiro em cada rodada.
+primeiro = (modo == "cliente") ? 1 : 0;   // provisório: o cara ou coroa do começo decide quem começa
+
+// cara ou coroa (depois da rodada de posicionamento)
+ia_escolha = noone;       // animal que a CPU escolheu (revelado depois que você escolher o seu)
+moeda_chamo = false;      // sou eu que escolho cara/coroa? (contra a CPU sim; online, o convidado)
+moeda_escolha = "";
+moeda_resultado = "";     // "" = ainda não jogou
+moeda_vencedor = 0;       // lado que ganhou (começa cada rodada)
+moeda_timer = 0;          // animação da moeda girando
+MOEDA_BTN = [[room_width / 2 - 210, room_height / 2 + 90, 190, 64], [room_width / 2 + 20, room_height / 2 + 90, 190, 64]];   // [x, y, w, h] na tela
 fila_rede = [];          // jogadas do amigo esperando a vez de serem repetidas
 desconectado = false;
 forcar_sorte = undefined;   // resultado de sorte que veio do amigo (Coaxar, trufa)
 ultima_sorte = undefined;   // resultado de sorte da última ação local (vai na mensagem)
+
+// ---------------- LOG DA PARTIDA ----------------
+// Tudo que passa pelo avisar() vai também para um arquivo, para analisar o balanceamento depois.
+// Fica em %LOCALAPPDATA%\prototipoCartas\logs\ (pasta de salvamento do jogo).
+if (!directory_exists("logs")) directory_create("logs");
+log_arquivo = "logs/partida_" + string(current_year) + "-" + string(current_month) + "-" + string(current_day)
+            + "_" + string(current_hour) + "h" + string(current_minute) + "m" + string(current_second) + "s_" + modo + ".txt";
+var _f_log = file_text_open_write(log_arquivo);
+if (_f_log != -1) {
+    file_text_write_string(_f_log, "=== Partida (" + ((modo == "cpu") ? "CPU " + ((DIFICULDADE == 0) ? "facil" : ((DIFICULDADE == 1) ? "normal" : "dificil")) : modo) + ") ===");
+    file_text_writeln(_f_log);
+    file_text_close(_f_log);
+}
 
 // IA difícil: bônus de confronto [animal do jogador] -> {animal da CPU: nota}
 MATCHUP = {
@@ -145,21 +205,31 @@ MATCHUP = {
 };
 
 // ---------------- BARALHO ----------------
-// Cada lado: os 6 animais + as 2 cartas de terreno, embaralhados (Fisher-Yates: toda ordem tem a mesma chance).
-// A mão começa com 3 cartas e cada um compra 1 por rodada (máximo 6 na mão).
+// Cada lado (18 cartas): 2 de cada animal + 3 peças de Fazenda + 3 peças de Pântano,
+// embaralhados (Fisher-Yates: toda ordem tem a mesma chance).
+// A mão começa com 3 cartas e cada um compra 1 por rodada (sem limite na mão, por enquanto).
 MAO_INICIAL = 3;
-MAO_MAX     = 6;
-DECK_X = 1236;            // monte do jogador, à direita da mesa
-DECK_Y = 540;
-DECK_INI_X = 260;         // monte do inimigo, ao lado da mão dele
-DECK_INI_Y = 34;
+MAO_MAX     = 99;          // sem limite de mão por enquanto (era 6)
+// seu baralho no canto inferior direito, a 40 px das bordas (o do inimigo e a mão dele não aparecem)
+DECK_ESC   = 2.2;
+DECK_X     = room_width - 40 - 64 * DECK_ESC;
+DECK_Y     = room_height - 40 - 28 - 88 * DECK_ESC;    // (28 = linha do "Baralho: N" embaixo)
+DECK_INI_X = 24;                                       // de onde as cartas do inimigo "saem" (fora da vista)
+DECK_INI_Y = 24;
+compra_pendente = false;   // a sua carta da rodada ainda não foi comprada (clique no baralho)
+// itens que o inimigo usa aparecem saindo do canto de cima, à esquerda
+MAO_INI_X   = DECK_INI_X + 64 * DECK_ESC + 20;
+MAO_INI_Y   = 30;
+MAO_INI_ESC = 0.8;
 baralho = [[], []];
 for (var _l = 0; _l < 2; _l++) {
     var _b = [];
     var _animais = [obj_galinha, obj_porco, obj_vaca, obj_sapo, obj_cobra, obj_sanguessuga];
-    for (var _k = 0; _k < array_length(_animais); _k++) array_push(_b, { obj: _animais[_k], terreno: "" });
-    array_push(_b, { obj: obj_carta_terreno, terreno: "fazenda" });
-    array_push(_b, { obj: obj_carta_terreno, terreno: "pantano" });
+    for (var _k = 0; _k < array_length(_animais); _k++) repeat (2) array_push(_b, { obj: _animais[_k], terreno: "", peca: "" });
+    for (var _k = 0; _k < PECAS_TERRENO; _k++) {
+        array_push(_b, { obj: obj_carta_terreno, terreno: "fazenda", peca: PECAS.fazenda[_k] });
+        array_push(_b, { obj: obj_carta_terreno, terreno: "pantano", peca: PECAS.pantano[_k] });
+    }
     for (var _i = array_length(_b) - 1; _i > 0; _i--) {
         var _j = irandom(_i);
         var _tmp = _b[_i];
@@ -176,6 +246,12 @@ avisar = function(_txt) {
     mensagem = _txt;
     array_insert(historico, 0, _txt);
     if (array_length(historico) > 6) array_resize(historico, 6);
+    var _f = file_text_open_append(log_arquivo);
+    if (_f != -1) {
+        file_text_write_string(_f, _txt);
+        file_text_writeln(_f);
+        file_text_close(_f);
+    }
 };
 
 flutuar = function(_x, _y, _txt, _cor) {
@@ -246,12 +322,15 @@ comprar = function(_l, _forcar) {
     array_delete(baralho[_l], 0, 1);
     var _c = instance_create_depth(DECK_X, DECK_Y, -10, _e.obj);
     _c.lado = _l;
-    _c.escala = 1.2;
-    _c.escala_alvo = 1.2;
+    _c.escala = DECK_ESC;
+    _c.escala_alvo = DECK_ESC;
     if (_e.obj == obj_carta_terreno) {
-        _c.terreno  = _e.terreno;
-        _c.nome     = (_e.terreno == "pantano") ? "Terreno: Pantano" : "Terreno: Fazenda";
-        _c.spr_item = (_e.terreno == "pantano") ? spr_terreno_pantano : spr_terreno_fazenda;
+        _c.terreno   = _e.terreno;
+        _c.peca      = _e.peca;
+        _c.nome_peca = NOME_PECA[$ _e.peca];
+        _c.regiao    = REGIAO_PECA[$ _e.peca];
+        _c.nome      = _c.nome_peca + ((_e.terreno == "pantano") ? " (peca do Pantano)" : " (peca da Fazenda)");
+        _c.spr_item  = (_e.terreno == "pantano") ? spr_terreno_pantano : spr_terreno_fazenda;
     }
     if (_l == 1) {
         _c.visible = false;
@@ -297,15 +376,21 @@ chance_trufa = function(_escudos) {
 
 dano_de = function(_l, _acao) {
     var _a = ativo[_l];
+    // buff fixo do Pântano (FORÇA DO BANDO): animal do Pântano em casa com 2+ criaturas no apoio dá +1 de dano
+    var _bando = 0;
+    if (_a.habitat == "pantano" && terreno[_l] == "pantano") {
+        for (var _i = 0; _i < 3; _i++) if (apoio[_l][_i] != noone) _bando++;
+    }
+    var _extra = _a.bonus_dano + ((_bando >= 2) ? 1 : 0);
     switch (_acao) {
-        case "bicada":    return _a.dano_base + contar_pintinhos(_l) + _a.bonus_dano;
-        case "investida": return _a.dano_base + _a.bonus_dano;
-        case "chifrada":  return _a.dano_base + _a.bonus_dano;
-        case "linguada":  return _a.dano_base + _a.bonus_dano;
-        case "mordida":   return _a.dano_base + _a.bonus_dano;
+        case "bicada":    return _a.dano_base + contar_pintinhos(_l) + _extra;
+        case "investida": return _a.dano_base + _extra;
+        case "chifrada":  return _a.dano_base + _extra;
+        case "linguada":  return _a.dano_base + _extra;
+        case "mordida":   return _a.dano_base + _extra;
         case "bote":      // o Bote não dá dano na hora (o dano vem do veneno); emboscada no Pântano: +1
-            return _a.dano_base + _a.bonus_dano + ((_a.saiu_do_brejo && _a.habitat == terreno_atual) ? 1 : 0);
-        case "trufa":     return 5 + _a.bonus_dano;
+            return _a.dano_base + _extra + ((_a.saiu_do_brejo && _a.habitat == terreno[_l]) ? 1 : 0);
+        case "trufa":     return 5 + _extra;
     }
     return 0;
 };
@@ -357,16 +442,17 @@ pode_usar = function(_l, _acao) {
         case "linguada":
         case "bote":
         case "mordida":   return tem_alvo(_l);
-        case "dar_luz":   return (slot_livre(_l) != -1 && filhote_liberado(_l));
-        case "esconder":  return (terreno_atual == "pantano" && !_a.mergulhado && !_a.saiu_do_brejo);
+        case "dar_luz":   return (slot_livre(_l) != -1 && _a.hp >= 2);   // custa 1 de vida (não pode se matar)
+        case "sugar":     return (array_length(filhotes_de(_l)) == 3);
+        case "esconder":  return (terreno[_l] == "pantano" && !_a.mergulhado && !_a.saiu_do_brejo);
         case "coaxar":    return (slot_livre(_l) != -1);
         case "comer":     return (array_length(insetos_de(_l, "")) > 0);
         case "botar_ovo": return (_a.hp == _a.hp_max && slot_livre(_l) != -1);
         case "lama":      return (_a.escudo < _a.escudo_max);
         case "trufa":     return (_a.escudo >= 1 && tem_alvo(_l));
-        case "chifrada":  return (tem_alvo(_l) && _a.ultimo_chifrada != turno - 1);   // cansada?
-        case "pastar":    return (_a.hp < _a.hp_max);
-        case "dar_leite": return array_length(mao[_l]) < MAO_MAX && ((_a.habitat == terreno_atual) ? (_a.hp >= 2) : (_a.hp == _a.hp_max));   // na Fazenda basta 2 de vida
+        case "chifrada":  return (tem_alvo(_l) && _a.alimentada);   // só depois de pastar
+        case "pastar":    return true;                             // pode pastar com vida cheia (é o que "carrega" a vaca)
+        case "dar_leite": return _a.alimentada && array_length(mao[_l]) < MAO_MAX;   // qualquer vida: só precisa ter pastado
     }
     return false;
 };
@@ -376,13 +462,13 @@ motivo_bloqueio = function(_acao) {
         case "botar_ovo": return "Para botar ovo e preciso vida cheia e um espaco livre";
         case "lama":      return "Os escudos ja estao no maximo";
         case "trufa":     return "Para fucar trufa e preciso pelo menos 1 escudo";
-        case "chifrada":  return "A vaca esta cansada: atacou no turno passado";
-        case "pastar":    return "A vida ja esta cheia";
-        case "dar_leite": return (array_length(mao[0]) >= MAO_MAX) ? "Mao cheia (maximo 6 cartas)" : "Para dar leite: vida cheia (na Fazenda, 2 de vida ou mais)";
+        case "chifrada":  return "A vaca precisa pastar antes de atacar";
+        case "dar_leite": return "A vaca precisa pastar antes de dar leite";
         case "coaxar":    return "Os 3 espacos de apoio estao ocupados";
-        case "dar_luz":   return (slot_livre(0) == -1) ? "Os 3 espacos de apoio estao ocupados" : "Descansando: nasceu um filhote no turno passado";
+        case "dar_luz":   return (slot_livre(0) == -1) ? "Os 3 espacos de apoio estao ocupados" : "Dar a luz custa 1 de vida: precisa de 2 ou mais";
+        case "sugar":     return "Precisa de 3 filhotes no apoio";
         case "comer":     return "Nao tem mosca nem libelula para comer";
-        case "esconder":  return (terreno_atual != "pantano") ? "So da para se esconder no Pantano" : "Precisa agir exposta antes de se esconder de novo";
+        case "esconder":  return (terreno[0] != "pantano") ? "So da para se esconder com o Pantano do seu lado" : "Precisa agir exposta antes de se esconder de novo";
     }
     if (e_ataque(_acao)) return "Nao ha alvo: o inimigo esta escondido";
     return "Nao da para usar isso agora";
@@ -430,12 +516,20 @@ atacar = function(_l, _alvo, _dano, _acao) {
     impacto_suga = (_acao == "mordida");
     _atk.bonus_dano = 0;   // o bônus do leite vale só para este ataque
     avisar(quem(_l) + " usou " + NOMES[$ _acao] + " (" + string(_dano) + " de dano)");
+    // passiva do porco na Fazenda: atacar dá +1 escudo (no máximo a cada 2 turnos)
+    if (_atk.tipo == "porco" && _atk.habitat == terreno[_l] && turno - _atk.ultimo_escudo_atk >= 2 && _atk.escudo < _atk.escudo_max) {
+        _atk.escudo += 1;
+        _atk.ultimo_escudo_atk = turno;
+        flutuar(_ax, _atk.y + 40, "+1 escudo", make_color_rgb(200, 150, 100));
+        avisar(quem(_l) + " se sujou de lama no ataque (+1 escudo)");
+    }
 };
 
 botar_ovo = function(_l) {
     var _a = ativo[_l];
     var _s = slot_livre(_l);
-    _a.hp -= 1;
+    var _gratis = (_a.habitat == terreno[_l]);   // passiva extra da galinha: na Fazenda o ovo não custa HP
+    if (!_gratis) _a.hp -= 1;
     _a.anim_squash = 20;
     _a.anim_wave = 30;
     var _o = instance_create_depth(centro_x + (_s - 1) * apoio_dx, apoio_y[_l], -5, obj_ovo);
@@ -443,8 +537,8 @@ botar_ovo = function(_l) {
     _o.slot = _s;
     _o.turno_botado = turno;
     apoio[_l][_s] = _o;
-    flutuar(_a.x + 32 * _a.escala, _a.y + 10, "-1", c_red);
-    avisar(quem(_l) + " botou um ovo!");
+    if (!_gratis) flutuar(_a.x + 32 * _a.escala, _a.y + 10, "-1", c_red);
+    avisar(quem(_l) + " botou um ovo!" + (_gratis ? " (de graca na Fazenda)" : ""));
 };
 
 // Executa qualquer ação. _alvo só é usado pelos ataques.
@@ -458,7 +552,7 @@ executar = function(_l, _acao, _alvo) {
             break;
 
         case "chifrada":
-            _a.ultimo_chifrada = turno;   // fica cansada no próximo turno
+            _a.alimentada = false;   // gastou o pasto: precisa pastar de novo
             atacar(_l, _alvo, dano_de(_l, _acao), _acao);
             break;
 
@@ -469,10 +563,25 @@ executar = function(_l, _acao, _alvo) {
             break;
 
         case "dar_luz":
+            // o filhote é uma "bolsa de sangue": custa 1 de vida (a sobrevida sai primeiro, porque é o topo do HP)
+            _a.hp -= 1;
             criar_filhote(_l);
             _a.anim_squash = 20;
             _a.anim_wave = 24;
-            avisar(quem(_l) + " deu a luz a um filhote!");
+            flutuar(_cx, _a.y + 10, "-1", c_red);
+            avisar(quem(_l) + " deu a luz a um filhote (-1 de vida)");
+            break;
+
+        case "sugar":
+            // suga os 3 filhotes (eles morrem): +3 de sobrevida, o que já passa do limite e ela explode
+            var _fs = filhotes_de(_l);
+            for (var _i = 0; _i < array_length(_fs); _i++) {
+                apoio[_l][_fs[_i].slot] = noone;
+                _fs[_i].morrendo = true;
+            }
+            avisar(quem(_l) + " sugou os " + string(array_length(_fs)) + " filhotes!");
+            _a.hp = max(_a.hp, _a.hp_max);   // a sobrevida dos filhotes vem por cima da vida cheia
+            sugar(_a, array_length(_fs));
             break;
 
         case "esconder":
@@ -527,11 +636,13 @@ executar = function(_l, _acao, _alvo) {
             _a.anim_squash = 16;
             _a.anim_cor = make_color_rgb(110, 180, 70);
             _a.anim_cor_t = 20;
+            _a.alimentada = true;   // agora pode dar Chifrada OU leite (um dos dois)
             flutuar(_cx, _a.y + 10, "+" + string(_a.hp - _hp_antes), c_lime);
-            avisar(quem(_l) + " pastou (+" + string(_a.hp - _hp_antes) + " HP)");
+            avisar(quem(_l) + " pastou (+" + string(_a.hp - _hp_antes) + " HP) e esta alimentada");
             break;
 
         case "dar_leite":
+            _a.alimentada = false;   // gastou o pasto: precisa pastar de novo
             var _leite = instance_create_depth(_cx - 32 * _a.escala, _a.y, -10, obj_leite);
             _leite.lado = _l;
             if (_l == 1) {
@@ -547,7 +658,7 @@ executar = function(_l, _acao, _alvo) {
             break;
 
         case "lama":
-            var _ganho = (_a.habitat == terreno_atual) ? 2 : 1;   // na Fazenda rende +2
+            var _ganho = 1;   // sempre +1 (a passiva da Fazenda agora é o escudo ao atacar)
             var _antes = _a.escudo;
             _a.escudo = min(_a.escudo_max, _a.escudo + _ganho);
             _a.anim_wave = 30;
@@ -592,10 +703,9 @@ matar_ativo = function(_l) {
         apoio[_l][_i] = noone;
     }
     perdas[_l] += 1;
-    if (perdas[_l] == 1 && !terreno_usado[_l]) {
-        avisar((_l == 0 ? "Sua" : "A") + " carta de terreno " + (_l == 0 ? "foi liberada!" : "do inimigo foi liberada!"));
-    }
-    if (!restam_animais(_l)) vencedor = 1 - _l;   // sem animal na mão nem no baralho
+    avisar(((_l == 0) ? "Voce perdeu " : "O inimigo perdeu ") + string(perdas[_l]) + " de " + string(PERDAS_PARA_VENCER) + " animais");
+    if (perdas[_l] >= PERDAS_PARA_VENCER) vencedor = 1 - _l;   // 5 animais derrotados: fim
+    else if (!restam_animais(_l)) vencedor = 1 - _l;            // (ou acabaram os animais na mão e no baralho)
 };
 
 // ---------------- ITENS ----------------
@@ -619,7 +729,7 @@ usar_item = function(_l, _item) {
         _a.anim_cor_t = 24;
         flutuar(_a.x + 32 * _a.escala, _a.y + 10, "+" + string(_a.hp - _hp_antes), c_lime);
         var _txt_buff = "";
-        if (terreno_atual == "fazenda") {   // na Fazenda: +1 de dano no próximo ataque
+        if (terreno[_l] == "fazenda") {   // com a Fazenda do seu lado: +1 de dano no próximo ataque
             _a.bonus_dano += 1;
             flutuar(_a.x + 32 * _a.escala, _a.y + 50, "+1 de dano", c_orange);
             _txt_buff = " e +1 de dano";
@@ -629,9 +739,9 @@ usar_item = function(_l, _item) {
     // a carta voa até o animal e some
     if (_l == 1) {
         _item.visible = true;
-        _item.x = 24;
-        _item.y = 34;
-        _item.escala = 1;
+        _item.x = MAO_INI_X;
+        _item.y = MAO_INI_Y;
+        _item.escala = MAO_INI_ESC;
     }
     _item.onde = "usado";
     _item.angulo_alvo = 0;
@@ -645,9 +755,16 @@ aplicar_impacto = function() {
     var _alvo = impacto_alvo;
     var _tirou = aplicar_dano(_alvo, impacto_dano);
     // Mordida: a sanguessuga recupera o HP que tirou (escudo, mosca, ovo e filhote não têm sangue)
+    // No Pântano suga toda vez; fora dele, só se não sugou no turno anterior (1 vez a cada 2 turnos)
     if (impacto_suga && _tirou > 0 && instance_exists(impacto_atacante) && !impacto_atacante.morrendo
         && ativo[impacto_atacante.lado] == impacto_atacante) {
-        sugar(impacto_atacante, _tirou);
+        if (impacto_atacante.habitat == terreno[impacto_atacante.lado] || turno - impacto_atacante.ultimo_sugar >= 2) {
+            impacto_atacante.ultimo_sugar = turno;
+            sugar(impacto_atacante, _tirou);
+        } else {
+            flutuar(impacto_atacante.x + 32 * impacto_atacante.escala, impacto_atacante.y + 40, "Digerindo...", make_color_rgb(200, 150, 150));
+            avisar(quem(impacto_atacante.lado) + " ainda esta digerindo: nao sugou");
+        }
     }
     impacto_suga = false;
     // Bote: envenena o animal (ovos e insetos morrem com a mordida)
@@ -751,16 +868,9 @@ aplicar_dano = function(_alvo, _dano_in) {
 };
 
 // ---------------- SANGUESSUGA ----------------
-// depois que nasce um filhote, o turno seguinte é de descanso (nenhum filhote nasce)
-filhote_liberado = function(_l) {
-    return (turno - ultimo_filhote[_l] >= 2);
-};
-
 criar_filhote = function(_l) {
-    if (!filhote_liberado(_l)) return false;
     var _s = slot_livre(_l);
     if (_s == -1) return false;
-    ultimo_filhote[_l] = turno;
     var _f = instance_create_depth(centro_x + (_s - 1) * apoio_dx, apoio_y[_l], -5, obj_filhote);
     _f.lado = _l;
     _f.slot = _s;
@@ -784,16 +894,7 @@ sugar = function(_a, _n) {
         agendar_explosao(_l);
         return;
     }
-    if (_sob > _sob_antes) {
-        avisar(quem(_l) + " inchou: " + string(_sob) + " de sobrevida");
-        // no Pântano, cada sobrevida ganha traz um filhote
-        if (_a.habitat == terreno_atual) {
-            var _nasceu = 0;
-            if (criar_filhote(_l)) _nasceu++;   // no máximo 1 por vez (e com pausa de 1 turno)
-            if (_nasceu > 0) avisar("O pantano trouxe um filhote de sanguessuga");
-            else if (!filhote_liberado(_l)) avisar("Nenhum filhote: ela esta descansando do ultimo");
-        }
-    }
+    if (_sob > _sob_antes) avisar(quem(_l) + " inchou: " + string(_sob) + " de sobrevida");
 };
 
 agendar_explosao = function(_l) {
@@ -836,12 +937,14 @@ explodir = function() {
     espera = max(espera, 50);
 };
 
-// início da vez do dono: filhotes que passaram pela vez do inimigo sem serem atacados
-// sugam 1 de SOBREVIDA da mãe (nunca a vida normal) e se jogam no inimigo (1 de dano).
+// início da vez do dono: com o BANDO completo (3 filhotes no apoio) e a mãe com sobrevida,
+// os filhotes que passaram pela vez do inimigo sugam 1 de SOBREVIDA cada (nunca a vida normal)
+// e se jogam no inimigo (2 de dano: 1 + 1 do bando). Com menos de 3 eles só esperam (bolsa de sangue).
 // Devolve frames de espera.
 alimentar_filhotes = function(_l) {
     var _mae = ativo[_l];
     if (_mae == noone || _mae.tipo != "sanguessuga") return 0;
+    if (array_length(filhotes_de(_l)) < 3) return 0;
     var _alvo = ativo[1 - _l];
     if (_alvo == noone || _alvo.mergulhado) return 0;   // inimigo escondido: os filhotes esperam
     var _resta = _alvo.hp + _alvo.escudo + array_length(insetos_de(1 - _l, "mosca"));   // não desperdiça filhote
@@ -851,7 +954,7 @@ alimentar_filhotes = function(_l) {
         if (_f == noone || _f.object_index != obj_filhote || _f.turno_nasceu >= turno) continue;
         if (_mae.hp <= _mae.hp_max || _resta <= 0) break;
         _mae.hp -= 1;
-        _resta -= 1;
+        _resta -= 2;
         apoio[_l][_i] = noone;
         _f.alvo = _alvo;
         _f.alvo_x = _alvo.x + 32 * _alvo.escala;
@@ -863,7 +966,7 @@ alimentar_filhotes = function(_l) {
     if (_n == 0) return 0;
     _mae.anim_wave = 24;
     flutuar(_mae.x + 32 * _mae.escala, _mae.y + 10, "-" + string(_n) + " sobrevida", make_color_rgb(255, 110, 120));
-    avisar((_n == 1) ? "Um filhote sugou a sobrevida e se jogou no inimigo!" : string(_n) + " filhotes sugaram a sobrevida e se jogaram no inimigo!");
+    avisar((_n == 1) ? "Bando completo! Um filhote sugou a sobrevida e se jogou no inimigo (2 de dano)" : "Bando completo! " + string(_n) + " filhotes sugaram a sobrevida e se jogaram no inimigo (2 de dano cada)");
     return 45 + _n * 16;
 };
 
@@ -878,7 +981,7 @@ filhote_ocupado = function() {
 impacto_filhote = function(_f) {
     var _alvo = _f.alvo;
     flutuar(_f.alvo_x, _f.alvo_y - 20, "Ploc!", make_color_rgb(255, 90, 90));
-    if (instance_exists(_alvo) && !_alvo.morrendo && ativo[_alvo.lado] == _alvo) aplicar_dano(_alvo, 1);
+    if (instance_exists(_alvo) && !_alvo.morrendo && ativo[_alvo.lado] == _alvo) aplicar_dano(_alvo, 2);   // 1 + 1 do bando
 };
 
 // Ovos botados em um turno anterior chocam quando o dono vai agir de novo
@@ -928,7 +1031,7 @@ calcular_enxame = function(_l) {
 pos_acao = function(_l) {
     var _a = ativo[_l];
     if (_a == noone || _a.tipo != "sapo") return 0;
-    var _em_casa = (_a.habitat == terreno_atual);
+    var _em_casa = (_a.habitat == terreno[_l]);
     var _ataca = (!_em_casa) || _a.saiu_do_brejo;   // no Pântano, só quando saiu do brejo
     if (_em_casa && !_a.saiu_do_brejo) {
         _a.mergulhado = true;
@@ -964,12 +1067,20 @@ disparar_enxame = function() {
     aplicar_dano(_alvo, enxame_dano);
 };
 
-// ---------------- TROCA DE TERRENO ----------------
+// ---------------- TERRENO (3 PEÇAS) ----------------
 motivo_terreno = function(_l, _carta) {
-    if (terreno_usado[_l]) return "Voce ja trocou o terreno nesta partida";
-    if (perdas[_l] < 1) return "Libera quando voce perder o 1o animal";
-    if (enraizado > 0) return "O terreno esta enraizado por mais " + string(enraizado) + " turno(s)";
-    if (_carta.terreno == terreno_atual) return "Esse terreno ja esta em campo";
+    if (_carta.terreno == terreno[_l]) return "Esse terreno ja esta montado do seu lado";
+    // quais partes desse terreno ainda faltam na mão
+    var _partes = PECAS[$ _carta.terreno];
+    var _faltam = [];
+    for (var _k = 0; _k < array_length(_partes); _k++) {
+        var _tem = false;
+        for (var _i = 0; _i < array_length(mao[_l]); _i++) {
+            if (mao[_l][_i].tipo == "terreno" && mao[_l][_i].peca == _partes[_k]) _tem = true;
+        }
+        if (!_tem) array_push(_faltam, NOME_PECA[$ _partes[_k]]);
+    }
+    if (array_length(_faltam) > 0) return "Faltam: " + string_join_ext(", ", _faltam) + " (" + string(PECAS_TERRENO - array_length(_faltam)) + "/" + string(PECAS_TERRENO) + ")";
     if (item_usado) return "Voce ja usou 1 item neste turno";
     return "";
 };
@@ -978,46 +1089,46 @@ pode_trocar_terreno = function(_l, _carta) {
     return (motivo_terreno(_l, _carta) == "");
 };
 
+// monta o terreno da carta do lado _l: as 3 peças saem da mão e ficam no slot.
+// O terreno que estava ali é desmontado: as 3 peças dele voltam para o fundo do baralho.
 trocar_terreno = function(_l, _carta) {
-    var _i = array_get_index(mao[_l], _carta);
-    if (_i >= 0) array_delete(mao[_l], _i, 1);
     mao_hover = -1;
     item_usado = true;
-    terreno_usado[_l] = true;
-    terreno_anterior = terreno_atual;
-    terreno_atual = _carta.terreno;
-    enraizado = 3;
-    terreno_anim = 40;
-    // fora de casa o sapo não fica no brejo
-    for (var _k = 0; _k < 2; _k++) {
-        if (ativo[_k] != noone && ativo[_k].mergulhado && ativo[_k].habitat != terreno_atual) ativo[_k].mergulhado = false;
-    }
-    if (_l == 1) {
-        _carta.visible = true;
-        _carta.x = 24;
-        _carta.y = 34;
-        _carta.escala = 1;
-    }
-    _carta.onde = "usado";
-    _carta.angulo_alvo = 0;
-    _carta.escala_alvo = 2;
-    _carta.alvo_x = terreno_x;
-    _carta.alvo_y = terreno_y;
-    _carta.morrendo = true;
-    // 1 troca por partida: a outra carta de terreno sai do jogo (da mão e do baralho)
-    for (var _i = array_length(mao[_l]) - 1; _i >= 0; _i--) {
+    terreno_anterior[_l] = terreno[_l];
+    terreno[_l] = _carta.terreno;
+    terreno_anim[_l] = 40;
+    // fora de casa o sapo não fica no brejo (nem a cobra escondida)
+    if (ativo[_l] != noone && ativo[_l].mergulhado && ativo[_l].habitat != terreno[_l]) ativo[_l].mergulhado = false;
+    var _usadas = 0;
+    for (var _i = array_length(mao[_l]) - 1; _i >= 0 && _usadas < PECAS_TERRENO; _i--) {
         var _o = mao[_l][_i];
-        if (_o.tipo == "terreno") {
-            array_delete(mao[_l], _i, 1);
-            _o.onde = "usado";
-            _o.alvo_y = (_l == 0) ? room_height + 300 : -300;
-            _o.morrendo = true;
+        if (_o.tipo != "terreno" || _o.terreno != _carta.terreno) continue;
+        array_delete(mao[_l], _i, 1);
+        if (_l == 1) {
+            _o.visible = true;
+            _o.x = MAO_INI_X;
+            _o.y = MAO_INI_Y;
+            _o.escala = MAO_INI_ESC;
         }
+        _o.onde = "usado";
+        _o.angulo_alvo = 0;
+        _o.escala_alvo = ter_esc[_l];
+        _o.alvo_x = ter_x[_l];
+        _o.alvo_y = ter_y[_l];
+        _o.morrendo = true;
+        _usadas++;
     }
-    for (var _i = array_length(baralho[_l]) - 1; _i >= 0; _i--) {
-        if (baralho[_l][_i].obj == obj_carta_terreno) array_delete(baralho[_l], _i, 1);
+    // as peças do terreno antigo voltam espalhadas no meio do baralho (a 1/4, 2/4 e 3/4 dele),
+    // para poderem ser compradas de novo. Posições fixas, não sorteadas: no online os dois computadores ficam iguais.
+    if (terreno_anterior[_l] != "nenhum") {
+        var _velhas = PECAS[$ terreno_anterior[_l]];
+        for (var _k = 0; _k < array_length(_velhas); _k++) {
+            var _pos = floor(array_length(baralho[_l]) * (_k + 1) / (array_length(_velhas) + 1));
+            array_insert(baralho[_l], _pos, { obj: obj_carta_terreno, terreno: terreno_anterior[_l], peca: _velhas[_k] });
+        }
+        avisar("As pecas do terreno antigo voltaram para o baralho");
     }
-    avisar((_l == 0 ? "Voce colocou" : "Inimigo colocou") + " o terreno " + (terreno_atual == "pantano" ? "Pantano" : "Fazenda") + " em campo! (enraizado por 3 turnos)");
+    avisar((_l == 0 ? "Voce montou" : "Inimigo montou") + " o terreno " + (terreno[_l] == "pantano" ? "Pantano" : "Fazenda") + " do seu lado!");
 };
 
 // IA: escolhe a ação do inimigo de acordo com o animal
@@ -1039,9 +1150,10 @@ escolher_acao_ia = function() {
         return "";
     }
     if (_a.tipo == "sanguessuga") {
-        var _fil = array_length(filhotes_de(1));
-        // com sobrevida e nenhum filhote esperando: um filhote para sugar na próxima vez
-        if (_a.hp > _a.hp_max && _fil == 0 && pode_usar(1, "dar_luz")) return "dar_luz";
+        // bando completo e sem sobrevida para eles atacarem: suga os 3 e explode
+        if (pode_usar(1, "sugar") && _a.hp <= _a.hp_max) return "sugar";
+        // sobrando sobrevida: guarda num filhote (bolsa de sangue)
+        if (_a.hp > _a.hp_max && pode_usar(1, "dar_luz")) return "dar_luz";
         if (pode_usar(1, "mordida")) return "mordida";
         if (pode_usar(1, "dar_luz")) return "dar_luz";
         return "";
@@ -1097,7 +1209,7 @@ vida_efetiva = function(_l) {
 // nota de um animal da mão da CPU contra o animal do jogador (difícil)
 nota_animal = function(_c) {
     var _n = random(0.5);                             // desempate
-    if (_c.habitat == terreno_atual) _n += 3;         // em casa
+    if (_c.habitat == terreno[1]) _n += 3;            // em casa
     if (ativo[0] != noone) {
         var _linha = MATCHUP[$ ativo[0].tipo];
         if (!is_undefined(_linha) && !is_undefined(_linha[$ _c.tipo])) _n += _linha[$ _c.tipo];
@@ -1145,7 +1257,7 @@ acao_dificil = function() {
     switch (_a.tipo) {
         case "galinha":
             if (_vis && pode_usar(1, "bicada") && dano_de(1, "bicada") >= _vida) return "bicada";
-            if (pode_usar(1, "botar_ovo") && (terreno_atual == "fazenda" || contar_pintinhos(1) == 0)) return "botar_ovo";
+            if (pode_usar(1, "botar_ovo") && (terreno[1] == "fazenda" || contar_pintinhos(1) == 0)) return "botar_ovo";
             if (pode_usar(1, "bicada")) return "bicada";
             if (pode_usar(1, "botar_ovo")) return "botar_ovo";
             return "";
@@ -1171,9 +1283,13 @@ acao_dificil = function() {
             if (pode_usar(1, "esconder")) return "esconder";
             return "";
         case "sanguessuga":
-            if (_vis && pode_usar(1, "mordida")) return "mordida";               // suga do animal
-            if (pode_usar(1, "dar_luz")) return "dar_luz";
+            if (_vis && pode_usar(1, "mordida") && dano_de(1, "mordida") >= _vida) return "mordida";   // dá para matar
+            if (pode_usar(1, "sugar") && _a.hp <= _a.hp_max) return "sugar";     // bando sem sobrevida: explode (6 de dano)
+            var _suga = (_a.habitat == terreno[1] || turno - _a.ultimo_sugar >= 2);
+            if (_vis && pode_usar(1, "mordida") && _suga) return "mordida";      // a mordida vai sugar
+            if (pode_usar(1, "dar_luz") && (_a.hp > _a.hp_max || _a.hp >= 3)) return "dar_luz";   // digerindo: monta o bando
             if (pode_usar(1, "mordida")) return "mordida";
+            if (pode_usar(1, "dar_luz")) return "dar_luz";
             return "";
     }
     return "";
@@ -1181,14 +1297,10 @@ acao_dificil = function() {
 
 // a CPU joga esta carta de terreno agora?
 ia_quer_terreno = function(_carta) {
-    if (!pode_trocar_terreno(1, _carta)) return false;
+    if (DIFICULDADE == 0 || !pode_trocar_terreno(1, _carta)) return false;   // fácil não monta terreno
     var _ai = ativo[1];
-    if (_ai == noone || DIFICULDADE == 0) return false;      // fácil não troca terreno
-    if (_carta.terreno == _ai.habitat) return true;          // leva a luta para a casa dela
-    if (DIFICULDADE == 2 && _ai.habitat != terreno_atual && ativo[0] != noone && ativo[0].habitat == terreno_atual) {
-        return true;                                         // difícil: tira o jogador de casa
-    }
-    return false;
+    if (_ai != noone && _carta.terreno == _ai.habitat) return true;          // casa do animal em campo
+    return (terreno[1] == "nenhum");                                         // qualquer terreno é melhor que nenhum
 };
 
 // ---------------- MULTIPLAYER ----------------
@@ -1203,7 +1315,7 @@ enviar = function(_msg) {
 
 // resumo do estado visto pelo lado _eu (os dois computadores devem bater)
 estado_chk = function(_eu) {
-    var _s = string(turno) + terreno_atual;
+    var _s = string(turno) + terreno[_eu] + terreno[1 - _eu];
     for (var _k = 0; _k < 2; _k++) {
         var _l = (_k == 0) ? _eu : 1 - _eu;
         var _a = ativo[_l];
@@ -1231,6 +1343,15 @@ processar_remoto = function(_m) {
         case "colocar":
             colocar_ativo(1, mao[1][_m.i]);
             espera = 40;
+            break;
+        case "comprar":   // o amigo clicou no baralho dele
+            comprar(1, false);
+            break;
+        case "moeda":   // o amigo chamou cara/coroa: se ele acertou, quem começa é ele (lado 1 aqui)
+            moeda_escolha = _m.e;
+            moeda_resultado = _m.r;
+            moeda_vencedor = (_m.e == _m.r) ? 1 : 0;
+            moeda_timer = 140;
             break;
         case "item":
             var _it = mao[1][_m.i];
@@ -1263,14 +1384,14 @@ processar_remoto = function(_m) {
 // baralho <-> texto (para mandar pela rede)
 codificar_baralho = function(_b) {
     var _r = [];
-    for (var _i = 0; _i < array_length(_b); _i++) array_push(_r, object_get_name(_b[_i].obj) + ":" + _b[_i].terreno);
+    for (var _i = 0; _i < array_length(_b); _i++) array_push(_r, object_get_name(_b[_i].obj) + ":" + _b[_i].terreno + ":" + _b[_i].peca);
     return _r;
 };
 decodificar_baralho = function(_r) {
     var _b = [];
     for (var _i = 0; _i < array_length(_r); _i++) {
         var _p = string_split(_r[_i], ":");
-        array_push(_b, { obj: asset_get_index(_p[0]), terreno: (array_length(_p) > 1) ? _p[1] : "" });
+        array_push(_b, { obj: asset_get_index(_p[0]), terreno: (array_length(_p) > 1) ? _p[1] : "", peca: (array_length(_p) > 2) ? _p[2] : "" });
     }
     return _b;
 };

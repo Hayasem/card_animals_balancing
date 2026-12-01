@@ -11,4 +11,4 @@ if (fugindo) _dir = (slot == 0) ? -1 : 1;   // olha pra onde está correndo
 
 var _frame = ((t div 40) mod 5 == 0) ? 1 : 0;   // pisca de vez em quando
 
-draw_sprite_ext(spr_pintinho, _frame, x, y - _pulo, 2 * _k * _achata * _dir, 2 * _k / _achata, 0, c_white, 1);
+draw_sprite_ext(spr_pintinho, _frame, x, y - _pulo, global.ESC_APOIO * _k * _achata * _dir, global.ESC_APOIO * _k / _achata, 0, c_white, 1);

@@ -9,5 +9,5 @@ pop = 0;            // animação de "aparecer" (0 -> 1)
 quebrando = false;  // quando true, racha e some
 anim_q = 0;
 
-image_xscale = 2;   // máscara do tamanho desenhado
-image_yscale = 2;
+image_xscale = global.ESC_APOIO;   // máscara do tamanho desenhado
+image_yscale = global.ESC_APOIO;

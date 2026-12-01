@@ -14,5 +14,5 @@ fugindo = false;    // o sapo caiu: o inseto vai embora voando
 anim_ataque = 0;    // bote do enxame
 ataque_dir = 0;
 
-image_xscale = 2;   // máscara do tamanho desenhado
-image_yscale = 2;
+image_xscale = global.ESC_APOIO;   // máscara do tamanho desenhado
+image_yscale = global.ESC_APOIO;

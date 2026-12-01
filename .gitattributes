@@ -1,0 +1,6 @@
+# Quebras de linha do projeto GameMaker
+# (.yy/.yyp o GameMaker grava em LF; os scripts .gml do projeto estao em CRLF)
+*.yy   text eol=lf
+*.yyp  text eol=lf
+*.gml  text eol=crlf
+*.png  binary

@@ -18,5 +18,5 @@ anim_exp = 0;          // animação: incha (0..20) e se joga (20..34)
 alvo_x = 0;
 alvo_y = 0;
 
-image_xscale = 2;   // máscara do tamanho desenhado
-image_yscale = 2;
+image_xscale = global.ESC_APOIO;   // máscara do tamanho desenhado
+image_yscale = global.ESC_APOIO;

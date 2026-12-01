@@ -1,5 +1,14 @@
 /// obj_jogo - Step
 t += 1;
+// tela cheia (F11). Em janela, 1600x900 (1920x1080 não cabe com a barra de título e a do Windows)
+if (keyboard_check_pressed(vk_f11)) {
+    var _fs = !window_get_fullscreen();
+    window_set_fullscreen(_fs);
+    if (!_fs) {
+        window_set_size(1600, 900);
+        window_center();
+    }
+}
 
 // o amigo saiu no meio da partida
 if (desconectado && fase != "fim") {
@@ -8,12 +17,27 @@ if (desconectado && fase != "fim") {
     mensagem = "Seu amigo desconectou";
 }
 
+// ---------------- DIÁRIO (papel do registro) ----------------
+var _tab_x = PAPEL_X + papel_off + PAPEL_W - 6;
+var _tab_y = PAPEL_Y + 145;
+papel_hover = point_in_rectangle(mouse_x, mouse_y - cam_y, _tab_x, _tab_y, _tab_x + 44, _tab_y + 125);
+if ((mouse_check_button_pressed(mb_left) && papel_hover) || keyboard_check_pressed(vk_tab)) {
+    papel_aberto = !papel_aberto;
+    papel_timer = 0;   // abriu/fechou na mão: não fecha sozinho
+}
+if (papel_timer > 0) {
+    papel_timer -= 1;
+    if (papel_timer == 0) papel_aberto = false;
+}
+papel_off = lerp(papel_off, papel_aberto ? 0 : PAPEL_FECHADO, 0.2);
+
 // ---------------- CÂMERA: OLHAR PARA A MÃO ----------------
 // Descer o mouse "abaixa a cabeça": a câmera desce e a mão abre maior.
 var _mouse_tela = mouse_y - cam_y;          // altura do mouse na tela
+// (livre: só depende do mouse, em qualquer fase)
 if (mao_aberta) {
-    if (_mouse_tela < 500 && fase != "jogador_escolhe_ativo") mao_aberta = false;
-} else if (_mouse_tela > 640 || (fase == "jogador_escolhe_ativo" && espera <= 0)) {
+    if (_mouse_tela < 740) mao_aberta = false;
+} else if (_mouse_tela > 880) {
     mao_aberta = true;
 }
 cam_y = lerp(cam_y, mao_aberta ? CAM_DESCE : 0, 0.15);
@@ -33,9 +57,10 @@ var _n = array_length(mao[0]);
 var _esc    = mao_aberta ? MAO_ESC_ABERTA : MAO_ESC;
 var _esc_h  = _esc + 0.25;                                     // carta sob o mouse fica maior
 var _pe_y0  = mao_aberta ? MAO_PE_Y_ABERTA : MAO_PE_Y;
-var _ang    = mao_aberta ? 4 : 7;
-var _espaco = mao_aberta ? MAO_ESPACO_ABERTA : MAO_ESPACO;
-if (_n > 1) _espaco = min(_espaco, (mao_aberta ? 1000 : 760) / (_n - 1));   // cabe na tela
+var _aperto = (_n > 6) ? 5 / (_n - 1) : 1;   // mais de 6 cartas: se empilham no espaço que 6 ocupariam
+var _ang    = (mao_aberta ? 4 : 7) * _aperto;
+var _espaco = (mao_aberta ? MAO_ESPACO_ABERTA : MAO_ESPACO) * _aperto;
+if (_n > 1) _espaco = min(_espaco, (mao_aberta ? 1400 : 1100) / (_n - 1));   // cabe na tela
 var _meia = 32 * _esc;
 var _antes = mao_hover;
 mao_hover = -1;
@@ -58,7 +83,7 @@ for (var _i = 0; _i < _n; _i++) {
     var _c = mao[0][_i];
     var _rel = _i - (_n - 1) / 2;
     var _pe_x = centro_x + _rel * _espaco;
-    var _pe_y = _pe_y0 + _rel * _rel * 5;    // as das pontas ficam mais baixas (arco)
+    var _pe_y = _pe_y0 + sqr(_rel * _aperto) * 5;    // as das pontas ficam mais baixas (arco)
     var _e = _esc;
     _c.angulo_alvo = -_rel * _ang;             // inclina pra fora do centro
     _c.elevacao = 2;
@@ -76,10 +101,10 @@ for (var _i = 0; _i < _n; _i++) {
     _c.alvo_y = _pe_y - 88 * _e;
     _c.destaque = -1;
     if (espera <= 0) {
-        if (fase == "jogador_escolhe_ativo" && !_c.e_item) _c.destaque = c_yellow;
+        if ((fase == "jogador_escolhe_ativo" || (fase == "posicionar" && ativo[0] == noone)) && !_c.e_item) _c.destaque = c_yellow;
         // item que dá para usar agora (animal ferido, ou na Fazenda o leite dá +1 de dano)
         if (_c.e_item && _c.tipo == "leite" && fase == "jogador_acao" && !item_usado && ativo[0] != noone
-            && (ativo[0].hp < ativo[0].hp_max || terreno_atual == "fazenda")) {
+            && (ativo[0].hp < ativo[0].hp_max || terreno[0] == "fazenda")) {
             _c.destaque = make_color_rgb(120, 200, 255);
         }
         // carta de terreno liberada
@@ -104,7 +129,7 @@ for (var _l = 0; _l < 2; _l++) {
 aba_hover_atual = -1;
 var _pa = ativo[0];
 if (_pa != noone) {
-    _pa.mostrar_abas = (fase == "jogador_acao" || fase == "jogador_alvo") && espera <= 0;
+    _pa.mostrar_abas = (fase == "jogador_acao" || fase == "jogador_alvo") && espera <= 0 && !(compra_pendente && array_length(baralho[0]) > 0);
     var _na = array_length(_pa.acoes);
     for (var _i = 0; _i < _na; _i++) {
         var _ac = _pa.acoes[_i];
@@ -142,7 +167,8 @@ if (enxame_timer > 0) {
     enxame_timer -= 1;
     if (enxame_timer == 0) disparar_enxame();
 }
-if (terreno_anim > 0) terreno_anim -= 1;
+for (var _l = 0; _l < 2; _l++) if (terreno_anim[_l] > 0) terreno_anim[_l] -= 1;
+if (moeda_timer > 0) moeda_timer -= 1;
 if (explosao_fx > 0) explosao_fx -= 1;
 if (explosao_timer > 0) {
     explosao_timer -= 1;
@@ -164,28 +190,124 @@ if (explosao_timer > 0 || filhote_ocupado()) exit;   // espera a explosão / os 
 if (vencedor != -1 && fase != "fim") {
     fase = "fim";
     mensagem = (vencedor == 0) ? "Voce venceu!" : "Voce perdeu!";
+    var _f_fim = file_text_open_append(log_arquivo);
+    if (_f_fim != -1) {
+        file_text_write_string(_f_fim, "=== FIM: " + mensagem + " no turno " + string(turno) + " | perdas voce=" + string(perdas[0]) + " inimigo=" + string(perdas[1]) + " ===");
+        file_text_writeln(_f_fim);
+        file_text_close(_f_fim);
+    }
 }
 
-var _clique = mouse_check_button_pressed(mb_left);
+var _clique = mouse_check_button_pressed(mb_left) && !papel_hover;   // clique na aba do diário não conta para o jogo
+
+// comprar a carta da rodada: clique no seu baralho, na sua vez
+if (_clique && compra_pendente && (fase == "jogador_acao" || fase == "jogador_escolhe_ativo") && array_length(baralho[0]) > 0
+    && point_in_rectangle(mouse_x, mouse_y, DECK_X - 4, DECK_Y - 8, DECK_X + 64 * DECK_ESC, DECK_Y + 88 * DECK_ESC)) {
+    enviar({ t: "comprar" });
+    comprar(0, false);
+    compra_pendente = false;
+    _clique = false;
+}
 
 // ---------------- FASES DO TURNO ----------------
 switch (fase) {
 
+    // ---------- RODADA DE POSICIONAMENTO: os dois colocam o animal, ninguém age ----------
     case "inicio_jogo":
-        if (!online) colocar_ativo(1, escolher_animal_ia());   // a CPU já mostra o animal dela
+        // mão que veio só com peças de terreno: compra até vir um animal (os dois lados, nas duas máquinas)
+        if (compra_emergencia(0) + compra_emergencia(1) > 0) espera = 30;
+        if (!online) ia_escolha = escolher_animal_ia();   // a CPU já escolhe agora, mas só revela depois que você escolher
+        fase = "posicionar";
+        mensagem = "Coloque seu animal em campo (nesta rodada ninguem age)";
+        break;
+
+    case "posicionar":
+        // 1) você escolhe o seu (o do adversário só aparece depois disso: ninguém vê o do outro antes)
+        if (ativo[0] == noone) {
+            if (_clique) {
+                for (var _i = 0; _i < array_length(mao[0]); _i++) {
+                    var _m = mao[0][_i];
+                    if (_m.hover && !_m.e_item) {
+                        enviar({ t: "colocar", i: _i });
+                        colocar_ativo(0, _m);
+                        espera = 20;
+                        break;
+                    }
+                }
+            }
+            break;
+        }
+        // 2) o adversário revela o dele
+        if (ativo[1] == noone) {
+            if (!online) {
+                colocar_ativo(1, ia_escolha);
+                espera = 40;
+            } else if (array_length(fila_rede) > 0 && fila_rede[0].t == "colocar") {
+                var _msg_p = fila_rede[0];
+                array_delete(fila_rede, 0, 1);
+                processar_remoto(_msg_p);
+            } else mensagem = "Esperando seu amigo colocar o animal dele...";
+            break;
+        }
+        // 3) os dois em campo: cara ou coroa (contra a CPU você escolhe; online, quem escolhe é o convidado)
+        moeda_chamo = (modo != "host");
+        fase = "moeda";
+        mensagem = moeda_chamo ? "Cara ou coroa? Quem ganhar comeca" : "Seu amigo esta escolhendo cara ou coroa...";
+        break;
+
+    case "moeda":
+        if (moeda_resultado == "") {
+            if (moeda_chamo) {
+                if (_clique) {
+                    var _esc_m = "";
+                    if (point_in_rectangle(mouse_x, mouse_y - cam_y, MOEDA_BTN[0][0], MOEDA_BTN[0][1], MOEDA_BTN[0][0] + MOEDA_BTN[0][2], MOEDA_BTN[0][1] + MOEDA_BTN[0][3])) _esc_m = "cara";
+                    if (point_in_rectangle(mouse_x, mouse_y - cam_y, MOEDA_BTN[1][0], MOEDA_BTN[1][1], MOEDA_BTN[1][0] + MOEDA_BTN[1][2], MOEDA_BTN[1][1] + MOEDA_BTN[1][3])) _esc_m = "coroa";
+                    if (_esc_m != "") {
+                        moeda_escolha = _esc_m;
+                        moeda_resultado = choose("cara", "coroa");
+                        moeda_vencedor = (moeda_escolha == moeda_resultado) ? 0 : 1;   // eu chamei: acertei = eu começo
+                        moeda_timer = 140;
+                        enviar({ t: "moeda", e: moeda_escolha, r: moeda_resultado });
+                    }
+                }
+            } else if (array_length(fila_rede) > 0) {   // o amigo chamou na máquina dele
+                var _msg_m = fila_rede[0];
+                array_delete(fila_rede, 0, 1);
+                processar_remoto(_msg_m);
+            }
+            break;
+        }
+        if (moeda_timer > 0) break;   // moeda girando
+        primeiro = moeda_vencedor;
+        avisar((moeda_chamo ? "Voce escolheu " : "Seu amigo escolheu ") + moeda_escolha + "... deu " + moeda_resultado + "! "
+             + ((primeiro == 0) ? "Voce comeca" : (online ? "Seu amigo comeca" : "O inimigo comeca")));
         fase = "inicio_turno";
-        espera = 30;
+        espera = 40;
         break;
 
     case "inicio_turno":
         turno += 1;
         avisar("--- Turno " + string(turno) + " ---");
-        // nova rodada: cada um compra 1 carta
-        if (turno > 1) {
-            comprar(0, false);
-            comprar(1, false);
+        // log: foto do tabuleiro no começo do turno (só no arquivo, não aparece no painel)
+        var _f_log = file_text_open_append(log_arquivo);
+        if (_f_log != -1) {
+            var _s_log = "    [estado] terreno voce=" + terreno[0] + " inimigo=" + terreno[1];
+            for (var _l = 0; _l < 2; _l++) {
+                var _a_log = ativo[_l];
+                _s_log += ((_l == 0) ? " | VOCE " : " | INIMIGO ");
+                _s_log += (_a_log == noone) ? "sem animal" : _a_log.tipo + " hp=" + string(_a_log.hp) + "/" + string(_a_log.hp_max) + " esc=" + string(_a_log.escudo) + " ven=" + string(_a_log.veneno);
+                _s_log += " mao=" + string(array_length(mao[_l])) + " baralho=" + string(array_length(baralho[_l])) + " perdas=" + string(perdas[_l]);
+            }
+            file_text_write_string(_f_log, _s_log);
+            file_text_writeln(_f_log);
+            file_text_close(_f_log);
         }
-        if (enraizado > 0) enraizado -= 1;
+        // nova rodada: cada um tem 1 carta para comprar. A sua é no clique do baralho (não acumula);
+        // a CPU compra sozinha; online, a do amigo chega pela rede quando ele clicar no baralho dele.
+        if (turno > 1) {
+            compra_pendente = true;
+            if (!online) comprar(1, false);
+        }
         // gema seca
         for (var _l = 0; _l < 2; _l++) {
             for (var _i = 0; _i < 3; _i++) {
@@ -195,8 +317,8 @@ switch (fase) {
         // habitat: animal no seu terreno recupera 1 HP
         for (var _l = 0; _l < 2; _l++) {
             var _h = ativo[_l];
-            // galinha cura sempre; porco só quando está com 1 de HP
-            if (_h != noone && _h.habitat == terreno_atual && _h.hp < _h.hp_max
+            // buff fixo da Fazenda: os animais dela têm cura_habitat "sempre" (os do Pântano, "nenhuma")
+            if (_h != noone && _h.habitat == terreno[_l] && _h.hp < _h.hp_max
                 && (_h.cura_habitat == "sempre" || (_h.cura_habitat == "hp1" && _h.hp == 1))) {
                 _h.hp += 1;
                 _h.anim_wave = 24;
@@ -210,6 +332,11 @@ switch (fase) {
 
     case "inicio_jogador":
         item_usado = false;
+        // começo da sua vez: o diário abre sozinho por 5 segundos (se você já não deixou aberto)
+        if (!papel_aberto) {
+            papel_aberto = true;
+            papel_timer = game_get_speed(gamespeed_fps) * 5;
+        }
         var _env0 = aplicar_veneno(0);   // veneno age no início da sua vez
         sair_do_brejo(0);
         if (chocar_ovos(0) > 0) espera = 25;
@@ -242,6 +369,12 @@ switch (fase) {
         break;
 
     case "jogador_acao":
+        // compra obrigatória: enquanto a carta da rodada não for comprada, nada mais funciona
+        if (compra_pendente && array_length(baralho[0]) > 0) {
+            mensagem = "Compre a carta da rodada: clique no seu baralho";
+            if (_clique) flutuar(DECK_X + 32 * DECK_ESC, DECK_Y - 20, "Compre primeiro!", c_yellow);
+            break;
+        }
         // encerrar o turno sem agir (ex.: cobra contra cobra escondida)
         if (_clique && botao_hover) {
             avisar("Voce encerrou o turno");
@@ -281,7 +414,7 @@ switch (fase) {
             var _meus_i = insetos_de(0, "");
             for (var _i = 0; _i < array_length(_meus_i); _i++) {
                 var _b = _meus_i[_i];
-                if (point_in_rectangle(mouse_x, mouse_y, _b.x - 34, _b.y - 34, _b.x + 34, _b.y + 34)) {
+                if (point_in_rectangle(mouse_x, mouse_y, _b.x - APOIO_R, _b.y - APOIO_R, _b.x + APOIO_R, _b.y + APOIO_R)) {
                     enviar({ t: "comer", s: _b.slot });
                     executar(0, "comer", _b);
                     _comeu = true;
@@ -324,7 +457,7 @@ switch (fase) {
             var _extras = alvos_extra_de(1);
             for (var _i = 0; _i < array_length(_extras); _i++) {
                 var _ov = _extras[_i];
-                if (point_in_rectangle(mouse_x, mouse_y, _ov.x - 34, _ov.y - 34, _ov.x + 34, _ov.y + 34)) _alvo = _ov;
+                if (point_in_rectangle(mouse_x, mouse_y, _ov.x - APOIO_R, _ov.y - APOIO_R, _ov.x + APOIO_R, _ov.y + APOIO_R)) _alvo = _ov;
             }
             if (_alvo != noone) {
                 jogar_acao(acao_pendente, _alvo);
@@ -393,7 +526,7 @@ switch (fase) {
             if (_comeu_ia > 0) espera = 30;
         }
         var _quer_leite = (DIFICULDADE == 0) ? (_ai != noone && _ai.hp <= 1)
-                        : (_ai != noone && (_ai.hp < _ai.hp_max || (e_ataque(acao_ia) && terreno_atual == "fazenda")));
+                        : (_ai != noone && (_ai.hp < _ai.hp_max || (e_ataque(acao_ia) && terreno[1] == "fazenda")));
         if (_quer_leite) {
             for (var _i = 0; _i < array_length(mao[1]); _i++) {
                 if (mao[1][_i].e_item && mao[1][_i].tipo == "leite") {
